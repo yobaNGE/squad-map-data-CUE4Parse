@@ -64,6 +64,18 @@ public sealed class UnrealPropertyReader(IGameAssetProvider assets)
     public bool BoolInherited(UObject? holder, bool defaultValue, params string[] names) =>
         ToBool(RawInherited(holder, names)) ?? defaultValue;
 
+    public byte[] ByteArray(IPropertyHolder holder, string name)
+    {
+        var property = holder.Properties.FirstOrDefault(p => p.Name.Text.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (property?.Tag?.GenericValue is not UScriptArray array) return [];
+
+        // Avoid boxing each byte and materializing object arrays through Unwrap.
+        var bytes = new byte[array.Properties.Count];
+        for (var i = 0; i < bytes.Length; i++)
+            bytes[i] = ((ByteProperty)array.Properties[i]).Value;
+        return bytes;
+    }
+
     public IReadOnlyList<object?> Array(IPropertyHolder? holder, params string[] names)
     {
         var value = Raw(holder, names);
